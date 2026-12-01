@@ -49,39 +49,122 @@ ORDER BY Default_Rate_Pct DESC;
 
 -- ==============================================================================
 -- 3. VULNERABILITY SEGMENTATION BY BUSINESS SIZE (NUMBER OF EMPLOYEES)
--- Purpose: Groups borrowers by the company's own headcount (NoEmp), from micro-enterprises to large firms.
+-- Purpose: Groups borrowers by the company's own headcount (NoEmp).
+-- Definition used in the whole project: MICRO = 0 to 5 employees.
 -- Note: Total_Jobs_Impacted (jobs created + retained by the loan) is NOT a size measure.
 -- ==============================================================================
 
 SELECT 
     CASE 
-        WHEN NoEmp = 0 THEN '0 Empleos'
-        WHEN NoEmp BETWEEN 1 AND 5 THEN '1 - 5 Empleos'
-        WHEN NoEmp BETWEEN 6 AND 20 THEN '6 - 20 Empleos'
-        ELSE 'Más de 20 Empleos'
+        WHEN NoEmp <= 5 THEN 'Micro (0 - 5 Empleados)'
+        WHEN NoEmp <= 20 THEN 'Chica (6 - 20 Empleados)'
+        ELSE 'Mediana+ (Más de 20 Empleados)'
     END AS Segmento_Empleos,
     COUNT(*) AS Total_Prestamos,
-    ROUND(AVG(IsDefault) * 100, 2) AS Default_Rate_Pct,
-    ROUND(SUM(Total_Jobs_Impacted), 0) AS Total_Empleos_Generados
+    SUM(IsDefault) AS Defaults,
+    ROUND(AVG(IsDefault) * 100, 2) AS Default_Rate_Pct
 FROM sba_loans_cleaned
 GROUP BY 1
 ORDER BY Default_Rate_Pct DESC;
 
+
 -- ==============================================================================
 -- 4. LOAN TERM VULNERABILITY ANALYSIS (MATURITY RISK)
--- Purpose: Groups loans by maturity duration (<5 yrs, 5-15 yrs, >15 yrs).
--- NOTE: Term is expressed in MONTHS (60 = 5 years, 180 = 15 years).
+-- Purpose: Groups loans by maturity duration (<5, 5-9, 10-19, 20+ years).
+-- NOTE: Term is expressed in MONTHS (60 = 5 years, 240 = 20 years).
+-- NOTE: 3 loans have Term = 0 (data quality issue); they fall in the shortest band.
 -- ==============================================================================
 
 SELECT 
     CASE 
-        WHEN Term < 60 THEN 'Corto Plazo (< 5 Años)'
-        WHEN Term BETWEEN 60 AND 180 THEN 'Mediano Plazo (5 - 15 Años)'
-        ELSE 'Largo Plazo (> 15 Años)'
+        WHEN Term < 60 THEN '1) Corto (< 5 años)'
+        WHEN Term < 120 THEN '2) 5 a 9 años'
+        WHEN Term < 240 THEN '3) 10 a 19 años'
+        ELSE '4) Largo (>= 20 años)'
     END AS Categoria_Plazo,
     COUNT(*) AS Total_Prestamos,
+    SUM(IsDefault) AS Defaults,
     ROUND(AVG(IsDefault) * 100, 2) AS Default_Rate_Pct,
     ROUND(SUM(ChgOffPrinGr), 2) AS Perdida_Acumulada_USD
 FROM sba_loans_cleaned
 GROUP BY 1
-ORDER BY Default_Rate_Pct DESC;
+ORDER BY 1;
+
+
+-- ==============================================================================
+-- 5. COHORT (VINTAGE) ANALYSIS: DEFAULTS BY APPROVAL YEAR
+-- Purpose: Shows WHEN the risk concentrates. Loans approved in 2005-2008 (just
+-- before the 2008 housing crisis) hold most of the defaults and losses.
+-- ==============================================================================
+
+SELECT 
+    ApprovalFY,
+    COUNT(*) AS Total_Prestamos,
+    SUM(IsDefault) AS Defaults,
+    ROUND(AVG(IsDefault) * 100, 2) AS Default_Rate_Pct,
+    ROUND(SUM(ChgOffPrinGr), 0) AS Perdida_Total_USD
+FROM sba_loans_cleaned
+GROUP BY ApprovalFY
+ORDER BY ApprovalFY;
+
+
+-- ==============================================================================
+-- 6. CONTROLLING FOR THE COHORT: GUARANTEE BAND x APPROVAL PERIOD
+-- Purpose: Checks whether the guarantee effect survives when comparing loans of the
+-- same period. Always read Defaults next to the rate: small groups mislead.
+-- ==============================================================================
+
+SELECT 
+    CASE WHEN ApprovalFY BETWEEN 2005 AND 2008 THEN 'Cohorte 2005-2008' ELSE 'Resto' END AS Cohorte,
+    CASE 
+        WHEN SBA_Guarantee_Pct >= 80 THEN 'Alta (>=80%)'
+        WHEN SBA_Guarantee_Pct >= 50 THEN 'Media (50-79%)'
+        ELSE 'Baja (<50%)'
+    END AS Rango_Garantia,
+    COUNT(*) AS Total_Prestamos,
+    SUM(IsDefault) AS Defaults,
+    ROUND(AVG(IsDefault) * 100, 2) AS Default_Rate_Pct
+FROM sba_loans_cleaned
+GROUP BY 1, 2
+ORDER BY 1, 2;
+
+
+-- ==============================================================================
+-- 7. CONTROLLING FOR THE COHORT: COMPANY SIZE x APPROVAL PERIOD
+-- ==============================================================================
+
+SELECT 
+    CASE WHEN ApprovalFY BETWEEN 2005 AND 2008 THEN 'Cohorte 2005-2008' ELSE 'Resto' END AS Cohorte,
+    CASE 
+        WHEN NoEmp <= 5 THEN 'Micro (0-5)'
+        WHEN NoEmp <= 20 THEN 'Chica (6-20)'
+        ELSE 'Mediana+ (>20)'
+    END AS Tamano,
+    COUNT(*) AS Total_Prestamos,
+    SUM(IsDefault) AS Defaults,
+    ROUND(AVG(IsDefault) * 100, 2) AS Default_Rate_Pct
+FROM sba_loans_cleaned
+GROUP BY 1, 2
+ORDER BY 1, 2;
+
+
+-- ==============================================================================
+-- 8. CONTROLLING FOR THE COHORT: LOAN TERM x APPROVAL PERIOD
+-- Purpose: Term is the strongest predictor besides the approval year (see
+-- notebooks/credit_risk_model.py). Note the groups with very few defaults.
+-- ==============================================================================
+
+SELECT 
+    CASE WHEN ApprovalFY BETWEEN 2005 AND 2008 THEN 'Cohorte 2005-2008' ELSE 'Resto' END AS Cohorte,
+    CASE 
+        WHEN Term < 60 THEN '1) Corto (< 5 años)'
+        WHEN Term < 120 THEN '2) 5 a 9 años'
+        WHEN Term < 240 THEN '3) 10 a 19 años'
+        ELSE '4) Largo (>= 20 años)'
+    END AS Plazo,
+    COUNT(*) AS Total_Prestamos,
+    SUM(IsDefault) AS Defaults,
+    ROUND(AVG(IsDefault) * 100, 2) AS Default_Rate_Pct
+FROM sba_loans_cleaned
+GROUP BY 1, 2
+ORDER BY 1, 2;

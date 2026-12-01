@@ -1,0 +1,4 @@
+sba.db
+sba.db-journal
+*.db
+__pycache__/

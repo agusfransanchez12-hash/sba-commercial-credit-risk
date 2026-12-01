@@ -1,69 +1,126 @@
-Préstamos SBA de Bienes Raíces Comerciales (California): Análisis de Riesgo de Default
+# Préstamos SBA de bienes raíces comerciales (California): análisis de riesgo de default
 
-📌 Read this in English: README.md
+📌 Read in English: [README.md](README.md)
 
-Análisis con SQL + Python + Power BI de 2.099 préstamos comerciales inmobiliarios de California garantizados por la SBA (aprobados entre 1989 y 2011), para encontrar dónde se concentran los defaults y las pérdidas por castigo.
+Análisis con SQL + Python + Power BI de 2.099 préstamos comerciales de bienes raíces en California garantizados por la SBA (aprobados entre 1989 y 2011). El objetivo es ver dónde se concentran los defaults y las pérdidas, y qué factores siguen importando cuando se controlan los demás.
 
-Resumen Ejecutivo
-En general: 686 de 2.099 préstamos entraron en default (32,7 %), con USD 42,1 M en pérdidas por castigo.
-La cobertura de la garantía importa: los préstamos con garantía de 50 a 79 % caen en default el 39,1 % de las veces y concentran ≈91 % de las pérdidas (≈USD 38,5 M). Los de 80 % o más caen el 16,4 %, unas 2,4 veces menos.
-Los plazos cortos son los más riesgosos: los préstamos de menos de 5 años caen en default el 86,1 %, contra 22,3 % entre 5 y 15 años y 5,9 % a más de 15 años.
-Las empresas chicas fallan más: las de 1 a 5 empleados caen el 38,0 %, contra 10,3 % las de más de 20.
-Hallazgos Principales
-1. Default y pérdidas según la cobertura de la garantía SBA
-Cobertura de garantía	Préstamos	Tasa de default	Pérdidas por castigo
-Menos de 50 %	3	0,0 %	USD 0
-50 a 79 %	1.506	39,1 %	≈ USD 38,5 M
-80 % o más	590	16,4 %	≈ USD 3,6 M
+## Resumen ejecutivo
 
-La franja de menos de 50 % tiene solo 3 préstamos, así que no permite sacar conclusiones. Las pérdidas están en la franja de 50 a 79 %.
+- **Total:** 686 de 2.099 préstamos cayeron en default (32,7%), con USD 42,1 M en pérdidas por castigo.
+- **El año de aprobación es lo que más pesa.** Los 1.111 préstamos aprobados en 2005–2008 (justo antes de la crisis inmobiliaria) fallan 50,0%, contra 13,2% del resto. Concentran el **84% de las pérdidas** (USD 35,5 M de 42,1 M).
+- **El plazo es el factor más fuerte del préstamo.** Los de menos de 5 años fallan 86,1%; los de 20 años o más, 4,5%. El patrón se repite en los dos períodos.
+- **La garantía y el tamaño de la empresa parecen riesgosos en una tabla simple, pero no cuando se controla el plazo.** En una regresión logística con período de aprobación, plazo, garantía, tamaño y monto, solo el período y el plazo siguen siendo significativos.
 
-2. Default según el plazo del préstamo
-Plazo	Préstamos	Tasa de default	Pérdidas por castigo
-Menos de 5 años	495	86,1 %	≈ USD 16,3 M
-5 a 15 años	1.010	22,3 %	≈ USD 15,7 M
-Más de 15 años	594	5,9 %	≈ USD 10,1 M
+## Hallazgos principales
 
-Term está en meses (60 = 5 años).
+### 1. Cuándo se concentra el riesgo (año de aprobación)
 
-3. Default según el tamaño de la empresa (empleados)
-Empleados (NoEmp)	Préstamos	Tasa de default
-0	10	80,0 % (muy pocos préstamos para confiar)
-1 a 5	1.354	38,0 %
-6 a 20	570	25,6 %
-Más de 20	165	10,3 %
-Recomendaciones (hipótesis a probar, no impacto medido)
-Cobertura de garantía: probar exigir 80 % o más en los préstamos nuevos. En estos datos, los de esa franja caen mucho menos en default.
-Plazos cortos: revisar con más cuidado los préstamos de menos de 5 años, o sumarles períodos de gracia, porque tienen la tasa más alta.
-Prestatarios chicos: aplicar una revisión más estricta o pruebas de estrés a las empresas de 1 a 5 empleados.
+| Período de aprobación | Préstamos | Defaults | Tasa de default | Pérdidas |
+|---|---|---|---|---|
+| 2005–2008 | 1.111 | 556 | 50,0% | ≈ USD 35,5 M |
+| Resto de los años | 988 | 130 | 13,2% | ≈ USD 6,6 M |
 
-Los datos son descriptivos: muestran dónde se concentran los defaults, no por qué. Por eso son ideas para validar y no pronósticos.
+El pico es 2007: 404 préstamos, 60,9% de default, ≈ USD 15,6 M en pérdidas.
 
-Limitaciones
-Muestra chica y de un solo segmento: 2.099 préstamos inmobiliarios de California, no toda la cartera de la SBA.
-Período: préstamos aprobados entre 1989 y 2011.
-Sin causalidad: los resultados son correlaciones. No se controla por monto del préstamo, tasa de interés, finanzas del prestatario ni ciclo económico.
-Sin datos de flujo de caja: el dataset no tiene ingresos ni servicio de deuda del prestatario, así que no se puede calcular el DSCR.
-Un solo sector: todos los préstamos son de NAICS 53 (Bienes Raíces), por lo que no hay comparación entre sectores.
-Stack y Metodología
-Python (Pandas): limpieza (nulos, textos con moneda), variable objetivo IsDefault a partir de MIS_Status, y campos derivados como SBA_Guarantee_Pct (SBA_Appv / GrAppv).
-SQL (SQLite): consultas de segmentación por franja de garantía, plazo, tamaño de empresa y sector.
-Power BI: dashboard en power_bi/.
-Datos
+### 2. Tasa de default por plazo
 
-Fuente: el dataset "SBA Case" del artículo "Should This Loan be Approved or Denied?" (Li, Mickel y Taylor, Journal of Statistics Education, 2018). 2.102 préstamos, de los cuales se descartaron 3 por falta de estado o de fecha de desembolso, quedando 2.099.
+El plazo está guardado en meses (60 = 5 años).
 
-Estructura del Repositorio
-text
+| Plazo | Préstamos | Defaults | Tasa de default | Pérdidas |
+|---|---|---|---|---|
+| Menos de 5 años | 495 | 426 | 86,1% | ≈ USD 16,3 M |
+| 5 a 9 años | 834 | 223 | 26,7% | ≈ USD 15,3 M |
+| 10 a 19 años | 193 | 11 | 5,7% | ≈ USD 2,9 M |
+| 20 años o más | 577 | 26 | 4,5% | ≈ USD 7,7 M |
+
+La misma comparación dentro de cada período (defaults entre paréntesis):
+
+| Plazo | 2005–2008 | Resto |
+|---|---|---|
+| Menos de 5 años | 91,0% de 368 (335) | 71,7% de 127 (91) |
+| 5 a 9 años | 37,5% de 501 (188) | 10,5% de 333 (35) |
+| 10 a 19 años | 17,5% de 40 (7) | 2,6% de 153 (4) |
+| 20 años o más | 12,9% de 202 (26) | 0,0% de 375 (0) |
+
+Los plazos cortos fallan mucho más en los dos períodos, y los préstamos de 2005–2008 fallan más en todos los plazos. Las filas con menos de 10 defaults no hay que sobreinterpretarlas.
+
+### 3. Garantía y tamaño de la empresa: tablas simples
+
+| Garantía de la SBA | Préstamos | Tasa de default |
+|---|---|---|
+| Menos de 50% | 3 | 0,0% (muy pocos) |
+| 50–79% | 1.506 | 39,1% |
+| 80% o más | 590 | 16,4% |
+
+| Empleados (NoEmp) | Préstamos | Tasa de default |
+|---|---|---|
+| Micro (0–5) | 1.364 | 38,3% |
+| Chica (6–20) | 570 | 25,6% |
+| Más de 20 | 165 | 10,3% |
+
+Estas diferencias existen en los datos crudos, pero mezclan otros factores (ver la sección siguiente).
+
+### 4. Qué sobrevive al controlar todo (regresión logística)
+
+Odds ratios de `notebooks/credit_risk_model.py` (mayor que 1 = más riesgo, menor que 1 = menos riesgo):
+
+| Factor | Modelo 1 (3 factores) | Modelo 2 (+ plazo, monto) | Intervalo 95%, modelo 2 |
+|---|---|---|---|
+| Aprobado en 2005–2008 | 5,8 | **5,0** | 3,9 – 6,5 |
+| Plazo, por cada mes extra | n/a | **0,977** | 0,974 – 0,980 |
+| Empresa micro (0–5 empleados) | 1,8 | 1,06 (p = 0,69) | 0,80 – 1,40 |
+| Garantía 50–79% | 2,5 | 0,82 (p = 0,24) | 0,60 – 1,14 |
+| Monto del préstamo (log) | n/a | 1,09 (p = 0,15) | 0,97 – 1,23 |
+
+- El período de aprobación y el plazo mantienen un efecto fuerte. Cada año extra de plazo baja las chances de default cerca de un cuarto.
+- El efecto de micro y de garantía que se veía en las tablas simples desaparece al incluir el plazo. Lo más probable es que estén ligados al tipo de préstamo: las micro y las garantías intermedias se concentran en los préstamos cortos. Esto **no** prueba que nunca importen, solo que no aportan nada una vez conocido el plazo.
+- El pseudo R² pasa de 0,16 a 0,32: el modelo explica buena parte del default, pero no todo.
+
+## Recomendaciones (hipótesis a probar, no impacto medido)
+
+- **Período de aprobación:** un prestamista tendría que vigilar cuánto origina en épocas de auge, porque los préstamos de 2005–2008 fallaron mucho más.
+- **Plazos cortos:** revisar con más cuidado los préstamos de menos de 5 años, que tienen la tasa más alta en los dos períodos.
+- **Garantía y tamaño:** no usarlos como señales de riesgo por sí solas. Hay que volver a probarlos con más variables (tipo de préstamo, colateral) antes de actuar.
+
+Los datos son descriptivos: muestran qué acompaña al default, no qué lo causa.
+
+## Limitaciones
+
+- **Muestra chica y de un solo segmento:** 2.099 préstamos de bienes raíces en California, no toda la cartera de la SBA. Las tasas (por ejemplo 86% en préstamos cortos) no se deben generalizar.
+- **Período:** préstamos aprobados entre 1989 y 2011.
+- **Sin causalidad:** los resultados son correlaciones. La tasa de interés, las finanzas del deudor, el colateral y el tipo de préstamo no están en los datos.
+- **Sin datos de flujo de caja:** no hay ingresos ni servicio de deuda del deudor, así que no se puede calcular el DSCR.
+- **Un solo sector:** todos los préstamos son NAICS 53 (Bienes Raíces), no hay comparación entre sectores.
+- **Calidad de datos:** 3 préstamos tienen Term = 0 (todos en default). `SBA_Guarantee_Pct` tiene decimales por redondeo (79,9987 es en realidad 80%), por eso los tramos usan `>=` y `<`.
+- **Grupos chicos:** algunas celdas tienen muy pocos defaults (por ejemplo 0 de 375 en los de 20 años o más fuera de 2005–2008). Cero defaults observados no significa riesgo cero.
+
+## Stack y metodología
+
+- **Python (Pandas):** limpieza en `notebooks/SBA.PY` (nulos, textos de moneda), variable objetivo `IsDefault` desde `MIS_Status`, campos derivados como `SBA_Guarantee_Pct` (`SBA_Appv / GrAppv`).
+- **Python (statsmodels):** regresión logística en `notebooks/credit_risk_model.py`.
+- **SQL (SQLite):** 8 consultas en `sql/risk_queries.sql`: chequeo de sector, garantía, tamaño, plazo, año de aprobación y tres cruces que controlan por período.
+- **Power BI:** dashboard en `power_bi/`.
+
+## Datos
+
+Fuente: dataset "SBA Case" del artículo "Should This Loan be Approved or Denied?" (Li, Mickel y Taylor, Journal of Statistics Education, 2018). 2.102 préstamos, 3 eliminados por falta de estado o de fecha de desembolso, quedan 2.099.
+
+## Estructura del repositorio
+
+```text
 sba-commercial-credit-risk/
-├── data/        # Datasets originales y limpios
-├── docs/        # README (EN / ES)
-├── notebooks/   # Script de limpieza en Python (SBA.PY)
+├── data/        # Datos originales y limpios
+├── docs/        # README (EN / ES) y presentación
+├── notebooks/   # SBA.PY (limpieza) y credit_risk_model.py (regresión)
 ├── power_bi/    # Dashboard de Power BI (.pbix)
 └── sql/         # Consultas analíticas (risk_queries.sql)
-Cómo Reproducirlo
-Corré notebooks/SBA.PY sobre data/SBAcase.11.13.17.csv para generar SBA_Loans_Cleaned.csv.
-Importá data/SBA_Loans_Cleaned.csv a SQLite como una tabla llamada sba_loans_cleaned.
-Corré las consultas de sql/risk_queries.sql.
+```
 
-👤 Autor: Agustín F. Sánchez · (https://www.linkedin.com/in/agustin-f-sanchez-20a9202a2/)
+## Cómo reproducirlo
+
+1. Ejecutar `notebooks/SBA.PY` sobre `data/SBAcase.11.13.17.csv` para generar `SBA_Loans_Cleaned.csv`.
+2. Importar `data/SBA_Loans_Cleaned.csv` en SQLite como tabla `sba_loans_cleaned`.
+3. Correr las consultas de `sql/risk_queries.sql`.
+4. Instalar las librerías (`pip install pandas numpy statsmodels`) y ejecutar `python notebooks/credit_risk_model.py`.
+
+👤 Autor: Agustín F. Sánchez · [LinkedIn](https://www.linkedin.com/in/agustin-f-sanchez-20a9202a2/)
