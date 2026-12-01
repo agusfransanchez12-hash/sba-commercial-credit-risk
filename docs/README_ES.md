@@ -92,6 +92,9 @@ Los datos son descriptivos: muestran qué acompaña al default, no qué lo causa
 - **Sin datos de flujo de caja:** no hay ingresos ni servicio de deuda del deudor, así que no se puede calcular el DSCR.
 - **Un solo sector:** todos los préstamos son NAICS 53 (Bienes Raíces), no hay comparación entre sectores.
 - **Calidad de datos:** 3 préstamos tienen Term = 0 (todos en default). `SBA_Guarantee_Pct` tiene decimales por redondeo (79,9987 es en realidad 80%), por eso los tramos usan `>=` y `<`.
+- **Totales de pérdidas:** 11 préstamos marcados como pagados (`P I F`) igual tienen un monto de castigo (USD 0,1 M, el 0,25% del total). Se mantienen en las cifras de pérdidas; las conclusiones no cambian sin ellos.
+- **El tramo de 20 años o más es una regla, no una observación:** el dataset marca como respaldados por inmuebles (`RealEstate = 1`) a los préstamos de 240 meses o más, así que esa marca es simplemente el plazo. Que esos préstamos hayan tenido de verdad un inmueble como garantía es un supuesto.
+- **Supuestos del modelo:** la regresión supone un efecto constante por cada mes de plazo y los mismos efectos en todos los períodos. Las tablas muestran que el período cambia el tamaño del efecto del plazo, así que los odds ratios son promedios.
 - **Grupos chicos:** algunas celdas tienen muy pocos defaults (por ejemplo 0 de 375 en los de 20 años o más fuera de 2005–2008). Cero defaults observados no significa riesgo cero.
 
 ## Stack y metodología
