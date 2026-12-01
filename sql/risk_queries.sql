@@ -72,7 +72,7 @@ ORDER BY Default_Rate_Pct DESC;
 -- 4. LOAN TERM VULNERABILITY ANALYSIS (MATURITY RISK)
 -- Purpose: Groups loans by maturity duration (<5, 5-9, 10-19, 20+ years).
 -- NOTE: Term is expressed in MONTHS (60 = 5 years, 240 = 20 years).
--- NOTE: 3 loans have Term = 0 (data quality issue); they fall in the shortest band.
+-- NOTE: 3 loans have Term = 0 (data quality issue) and fall in the shortest band.
 -- ==============================================================================
 
 SELECT 

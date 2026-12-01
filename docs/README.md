@@ -92,6 +92,9 @@ The data is descriptive: it shows what goes together with default, not what caus
 - **No cash-flow data:** no borrower income or debt service, so ratios such as DSCR cannot be calculated.
 - **Single sector:** every loan belongs to NAICS 53 (Real Estate), so there is no sector comparison.
 - **Data quality:** 3 loans have Term = 0 (all defaulted). `SBA_Guarantee_Pct` has rounding decimals (79.9987 is really 80%), so bands use `>=` and `<`.
+- **Loss totals:** 11 loans marked paid in full (`P I F`) still carry a charge-off amount (USD 0.1M, 0.25% of the total). They are kept in the loss figures; the conclusions do not change without them.
+- **The 20+ year band is a rule, not an observation:** the dataset flags loans of 240+ months as real-estate-backed (`RealEstate = 1`), so that flag is just term. Whether those loans really had property collateral is an assumption.
+- **Model assumptions:** the regression assumes a constant effect per month of term and the same effects in every period. The tables show the approval period changes the size of the term effect, so the odds ratios are averages.
 - **Small groups:** some cells have very few defaults (for example 0 of 375 for 20+ year loans outside 2005–2008). Zero observed defaults does not mean zero risk.
 
 ## Tech Stack & Methodology
