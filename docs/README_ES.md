@@ -8,7 +8,7 @@ Análisis con SQL + Python + Power BI de 2.099 préstamos comerciales de bienes 
 
 - **Total:** 686 de 2.099 préstamos cayeron en default (32,7%), con USD 42,1 M en pérdidas por castigo.
 - **El año de aprobación es lo que más pesa.** Los 1.111 préstamos aprobados en 2005–2008 (justo antes de la crisis inmobiliaria) fallan 50,0%, contra 13,2% del resto. Concentran el **84% de las pérdidas** (USD 35,5 M de 42,1 M).
-- **El plazo es el factor más fuerte del préstamo.** Los de menos de 5 años fallan 86,1%; los de 20 años o más, 4,5%. El patrón se repite en los dos períodos.
+- **El plazo es el factor más fuerte del préstamo en esta muestra.** Los de menos de 5 años fallan 86,1%; los de 20 años o más, 4,5%. El patrón se repite en los dos períodos, pero parte puede venir de cómo se armó el dataset (ver Limitaciones: sesgo de selección).
 - **La garantía y el tamaño de la empresa parecen riesgosos en una tabla simple, pero no cuando se controla el plazo.** En una regresión logística con período de aprobación, plazo, garantía, tamaño y monto, solo el período y el plazo siguen siendo significativos.
 
 ## Hallazgos principales
@@ -95,6 +95,7 @@ Los datos son descriptivos: muestran qué acompaña al default, no qué lo causa
 - **Totales de pérdidas:** 11 préstamos marcados como pagados (`P I F`) igual tienen un monto de castigo (USD 0,1 M, el 0,25% del total). Se mantienen en las cifras de pérdidas; las conclusiones no cambian sin ellos.
 - **El tramo de 20 años o más es una regla, no una observación:** el dataset marca como respaldados por inmuebles (`RealEstate = 1`) a los préstamos de 240 meses o más, así que esa marca es simplemente el plazo. Que esos préstamos hayan tenido de verdad un inmueble como garantía es un supuesto.
 - **Supuestos del modelo:** la regresión supone un efecto constante por cada mes de plazo y los mismos efectos en todos los períodos. Las tablas muestran que el período cambia el tamaño del efecto del plazo, así que los odds ratios son promedios.
+- **Sesgo de selección (importante para el plazo):** el dataset solo incluye préstamos que terminaron castigados (`CHGOFF`) o pagados por completo (`P I F`); los que siguen vigentes no están. Los préstamos largos que se pagaron en su mayoría lo hicieron antes de tiempo (cerca del 98% habría vencido después de 2014), y los largos aprobados antes de 2005 tienen 0 defaults en 353 casos. Entonces la baja tasa de default de los plazos largos es en parte real y en parte resultado de quién entró a la muestra. El efecto del plazo se lee como una asociación en esta muestra, no como un efecto confirmado.
 - **Grupos chicos:** algunas celdas tienen muy pocos defaults (por ejemplo 0 de 375 en los de 20 años o más fuera de 2005–2008). Cero defaults observados no significa riesgo cero.
 
 ## Stack y metodología

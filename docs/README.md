@@ -8,7 +8,7 @@ SQL + Python + Power BI analysis of 2,099 SBA-guaranteed commercial real estate 
 
 - **Overall:** 686 of 2,099 loans defaulted (32.7%), with USD 42.1M in charge-off losses.
 - **When the loan was approved matters most.** The 1,111 loans approved in 2005–2008 (just before the housing crisis) default 50.0%, against 13.2% for the rest. They hold **84% of all losses** (USD 35.5M of 42.1M).
-- **Loan term is the strongest loan-level factor.** Loans under 5 years default 86.1%; loans of 20+ years default 4.5%. The pattern holds in both periods.
+- **Loan term is the strongest loan-level factor in this sample.** Loans under 5 years default 86.1%; loans of 20+ years default 4.5%. The pattern holds in both periods, but part of it may come from how the dataset was built (see Limitations: selection bias).
 - **Guarantee coverage and company size look risky in a simple table, but not once term is controlled.** In a logistic regression with approval period, term, guarantee, size and loan amount, only approval period and term stay statistically significant.
 
 ## Key Findings
@@ -95,6 +95,7 @@ The data is descriptive: it shows what goes together with default, not what caus
 - **Loss totals:** 11 loans marked paid in full (`P I F`) still carry a charge-off amount (USD 0.1M, 0.25% of the total). They are kept in the loss figures; the conclusions do not change without them.
 - **The 20+ year band is a rule, not an observation:** the dataset flags loans of 240+ months as real-estate-backed (`RealEstate = 1`), so that flag is just term. Whether those loans really had property collateral is an assumption.
 - **Model assumptions:** the regression assumes a constant effect per month of term and the same effects in every period. The tables show the approval period changes the size of the term effect, so the odds ratios are averages.
+- **Selection bias (important for term):** the dataset only contains loans that ended as charged off (`CHGOFF`) or paid in full (`P I F`); loans still active are not included. Long-term loans that paid in full mostly did so early (about 98% of them would have matured after 2014), and long-term loans approved before 2005 show 0 defaults in 353 cases. So the low default rate of long terms is partly real and partly the result of who is in the sample. Read the term effect as an association in this sample, not as a confirmed effect.
 - **Small groups:** some cells have very few defaults (for example 0 of 375 for 20+ year loans outside 2005–2008). Zero observed defaults does not mean zero risk.
 
 ## Tech Stack & Methodology
