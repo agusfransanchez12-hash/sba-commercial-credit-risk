@@ -1,10 +1,14 @@
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 
-# 1. Cargar el dataset original
-# (Cambiá 'SBAnational.csv' por el nombre de tu archivo si es distinto)
-df = pd.read_csv('SBAcase.11.13.17.csv', low_memory=False)
+BASE = Path(__file__).resolve().parent.parent
 
+# 1. Cargar el dataset original
+df = pd.read_csv(BASE / "data" / "SBAcase.11.13.17.csv", low_memory=False)
+
+# 2. Resumen de nulos y duplicados
 print("=== RESUMEN DE NULOS Y DUPLICADOS ===")
 nulls_summary = pd.DataFrame({
     'Nulos': df.isnull().sum(),
@@ -13,7 +17,7 @@ nulls_summary = pd.DataFrame({
 print(nulls_summary[nulls_summary['Nulos'] > 0])
 print(f"\nFilas duplicadas exactas: {df.duplicated().sum()}\n")
 
-# 3. Tratamiento de Nulos
+# 3. Tratamiento de nulos
 # Eliminamos las filas donde falta el estado del préstamo o la fecha de desembolso (solo ~3 filas)
 df = df.dropna(subset=['MIS_Status', 'DisbursementDate'])
 
@@ -21,37 +25,24 @@ df = df.dropna(subset=['MIS_Status', 'DisbursementDate'])
 df['Bank'] = df['Bank'].fillna('Desconocido')
 df['BankState'] = df['BankState'].fillna('Desconocido')
 
-# 4. Crear la variable Target (1 = Default/Impago, 0 = Pagado)
-# En MIS_Status: 1 suele ser impago/ChargeOff o lo categorizamos según corresponda
-df['IsDefault'] = np.where(
-    df['MIS_Status'].astype(str).str.contains('CHGOFF|1', case=False), 1, 0
-)
+# 4. Variable objetivo (1 = Default / castigado, 0 = pagado)
+df['IsDefault'] = np.where(df['MIS_Status'] == 'CHGOFF', 1, 0)
 
-# 5. Limpieza de Monedas (Convertir texto con '$' o comas a número)
+# 5. Limpieza de monedas (texto con '$' o comas -> número)
 currency_cols = ['DisbursementGross', 'BalanceGross', 'ChgOffPrinGr', 'GrAppv', 'SBA_Appv']
 
-df['DisbursementGross'] = pd.to_numeric(
-    df['DisbursementGross'].astype(str).str.replace('$', '', regex=False).str.replace(',', '', regex=False), errors='coerce'
-)
-df['BalanceGross'] = pd.to_numeric(
-    df['BalanceGross'].astype(str).str.replace('$', '', regex=False).str.replace(',', '', regex=False), errors='coerce'
-)
-df['ChgOffPrinGr'] = pd.to_numeric(
-    df['ChgOffPrinGr'].astype(str).str.replace('$', '', regex=False).str.replace(',', '', regex=False), errors='coerce'
-)
-df['GrAppv'] = pd.to_numeric(
-    df['GrAppv'].astype(str).str.replace('$', '', regex=False).str.replace(',', '', regex=False), errors='coerce'
-)
-df['SBA_Appv'] = pd.to_numeric(
-    df['SBA_Appv'].astype(str).str.replace('$', '', regex=False).str.replace(',', '', regex=False), errors='coerce'
-)
+for col in currency_cols:
+    df[col] = pd.to_numeric(
+        df[col].astype(str).str.replace('$', '', regex=False).str.replace(',', '', regex=False),
+        errors='coerce'
+    )
 
-# 6. FEATURE ENGINEERING (Nuevas variables de negocio)
+# 6. Feature engineering (nuevas variables de negocio)
 
 # A. Cobertura de la garantía estatal (%)
 df['SBA_Guarantee_Pct'] = (df['SBA_Appv'] / df['GrAppv']) * 100
 
-# B. Extracción del Sector Industrial (Primeros 2 dígitos del código NAICS)
+# B. Sector industrial (primeros 2 dígitos del código NAICS)
 df['Sector_Code'] = df['NAICS'].astype(str).str[:2]
 
 sector_map = {
@@ -83,11 +74,11 @@ sector_map = {
 
 df['Sector'] = df['Sector_Code'].map(sector_map).fillna('Otros/No Especificado')
 
-# C. Impacto Social Total (Suma de empleos creados y conservados)
+# C. Empleos creados + conservados por el préstamo
 df['CreateJob'] = df['CreateJob'].fillna(0)
 df['RetainedJob'] = df['RetainedJob'].fillna(0)
 df['Total_Jobs_Impacted'] = df['CreateJob'] + df['RetainedJob']
 
-# 7. Exportar CSV Limpio para SQL
-df.to_csv('SBA_Loans_Cleaned.csv', index=False)
+# 7. Exportar CSV limpio para SQL
+df.to_csv(BASE / "data" / "SBA_Loans_Cleaned.csv", index=False)
 print("\n¡Proceso finalizado con éxito! Archivo 'SBA_Loans_Cleaned.csv' guardado.")
