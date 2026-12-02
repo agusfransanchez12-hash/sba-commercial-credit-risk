@@ -107,24 +107,28 @@ The data is descriptive: it shows what goes together with default, not what caus
 
 ## Data
 
-Source: the "SBA Case" dataset from "Should This Loan be Approved or Denied?" (Li, Mickel & Taylor, Journal of Statistics Education, 2018). 2,102 loans, 3 removed for missing status or disbursement date, leaving 2,099.
+Source: the "SBA Case" dataset from ["Should This Loan be Approved or Denied?"](https://doi.org/10.1080/10691898.2018.1434342) (Li, Mickel & Taylor, Journal of Statistics Education, 2018). 2,102 loans, 3 removed for missing status or disbursement date, leaving 2,099.
 
 ## Repository Structure
 
 ```text
 sba-commercial-credit-risk/
 ├── data/        # Raw and cleaned datasets
-├── docs/        # README (EN / ES) and presentation
+├── docs/        # Presentation (PDF)
 ├── notebooks/   # SBA.PY (cleaning) and credit_risk_model.py (regression)
 ├── power_bi/    # Power BI dashboard (.pbix)
-└── sql/         # Analytical queries (risk_queries.sql)
+├── sql/         # Analytical queries (risk_queries.sql)
+├── README.md / README_ES.md
+└── requirements.txt
 ```
+
+Presentation: [docs/SBA_Commercial_Credit_Risk_Presentation.pdf](docs/SBA_Commercial_Credit_Risk_Presentation.pdf)
 
 ## How to Reproduce
 
 1. Run `notebooks/SBA.PY` on `data/SBAcase.11.13.17.csv` to generate `SBA_Loans_Cleaned.csv`.
 2. Import `data/SBA_Loans_Cleaned.csv` into SQLite as a table named `sba_loans_cleaned`.
 3. Run the queries in `sql/risk_queries.sql`.
-4. Install the libraries (`pip install pandas numpy statsmodels`) and run `python notebooks/credit_risk_model.py`.
+4. Install the libraries (`pip install -r requirements.txt`) and run `python notebooks/credit_risk_model.py`.
 
 👤 Author: Agustín F. Sánchez · [LinkedIn](https://www.linkedin.com/in/agustin-f-sanchez-20a9202a2/)
